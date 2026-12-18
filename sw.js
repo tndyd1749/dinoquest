@@ -3,7 +3,7 @@
    refresh (stale-while-revalidate). Cross-origin requests (e.g. the
    Gumroad license verification API) are never intercepted. */
 
-var CACHE_NAME = 'dinoquest-v1';
+var CACHE_NAME = 'dinoquest-v2';
 var APP_SHELL = [
   './',
   './index.html',
