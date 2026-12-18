@@ -1766,8 +1766,9 @@
   }
 
   /* ---- Icon helpers (custom vector icons replace every emoji) ---- */
+  var UI_ICONS = { egg: 1, lock: 1, reset: 1, trash: 1, check: 1, close: 1, plus: 1, sparkle: 1, noads: 1, arrow: 1, key: 1, parent: 1 };
   function iconKey(v) {
-    if (v && ICONS[v]) return v;
+    if (v && (ICONS[v] || UI_ICONS[v])) return v;
     if (v && LEGACY_ICON[v]) return LEGACY_ICON[v];
     return 'star';
   }
