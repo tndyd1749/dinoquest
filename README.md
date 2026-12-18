@@ -136,11 +136,12 @@ All settings sit near the top of the `<script>` in `index.html`:
 | `FREE_QUEST_LIMIT` | `3` | Active-quest limit on the Free plan |
 
 Other easy tweaks:
-- **Starter quests** → `DEFAULT_QUESTS` (id, name, emoji, active). Default actives: Brush Teeth, Tidy Toys, Read 10 Min.
-- **Starter rewards** → `DEFAULT_REWARDS` (name, emoji, star cost).
+- **Starter quests** → `DEFAULT_QUESTS` (id, name, icon key, active). Default actives: Brush Teeth, Tidy Toys, Read 10 Min.
+- **Starter rewards** → `DEFAULT_REWARDS` (name, icon key, star cost).
 - **Dinosaur names / roles / facts** → `DINOS`.
-- **Colors & theme** → the `:root` CSS variables and the gradient stops in the sprite `<defs>`.
-- **Emoji pickers** in Parent Mode → `QUEST_EMOJIS`, `REWARD_EMOJIS`.
+- **Colors & theme** → the `:root` CSS variables (`--cream #FFF7EA`, `--outline`, tactile button/lip colors) and the flat vector scenes inside the hero card.
+- **Custom icon pickers** in Parent Mode → `ICONS` (label + sticker colour, sprite symbol `i-<key>` in the `#icon-defs` sprite), `QUEST_ICON_LIST`, `REWARD_ICON_LIST`. Old saved states that stored emoji are mapped through `LEGACY_ICON` — the UI itself uses only custom SVG icons (no emoji).
+- **Typography** → Google Fonts `Fredoka` (display) + `Nunito` (body) with rounded system fallbacks.
 - **Ad network hook** → see the commented block right above `#ad-banner` in `index.html`: swap `.ad-copy` for your AdSense `<ins class="adsbygoogle">` unit and keep the `id="ad-banner"` wrapper so Pro still removes the whole slot.
 
 ### Storage keys
