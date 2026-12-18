@@ -1,0 +1,70 @@
+/* DinoQuest service worker — offline app shell cache.
+   Strategy: cache-first for same-origin app files, with a background
+   refresh (stale-while-revalidate). Cross-origin requests (e.g. the
+   Gumroad license verification API) are never intercepted. */
+
+var CACHE_NAME = 'dinoquest-v1';
+var APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(function (cache) { return cache.addAll(APP_SHELL); })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys()
+      .then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return k !== CACHE_NAME; })
+          .map(function (k) { return caches.delete(k); }));
+      })
+      .then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return; // let Gumroad API etc. go straight to the network
+
+  event.respondWith((async function () {
+    var cache = await caches.open(CACHE_NAME);
+    var cached = await cache.match(req, { ignoreSearch: true });
+
+    var network = fetch(req).then(function (res) {
+      if (res && res.status === 200 && res.type === 'basic') {
+        cache.put(req, res.clone());
+      }
+      return res;
+    });
+
+    if (cached) {
+      // Serve instantly from cache, refresh in the background.
+      network.catch(function () {});
+      return cached;
+    }
+
+    try {
+      return await network;
+    } catch (err) {
+      if (req.mode === 'navigate') {
+        var fallback = await cache.match('./index.html');
+        if (fallback) return fallback;
+      }
+      return new Response('Offline', { status: 503, statusText: 'Offline' });
+    }
+  })());
+});
