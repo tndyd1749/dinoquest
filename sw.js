@@ -1,9 +1,10 @@
 /* DinoQuest service worker — offline app shell cache.
-   Strategy: cache-first for same-origin app files, with a background
-   refresh (stale-while-revalidate). Cross-origin requests (e.g. the
-   Gumroad license verification API) are never intercepted. */
+   Strategy: network-first for page navigations (so a new deploy is picked up
+   right away, with the cached page as the offline fallback), and
+   stale-while-revalidate for same-origin app files. Cross-origin requests
+   (e.g. the Gumroad license verification API) are never intercepted. */
 
-var CACHE_NAME = 'dinoquest-v2';
+var CACHE_NAME = 'dinoquest-v3';
 var APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +41,26 @@ self.addEventListener('fetch', function (event) {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return; // let Gumroad API etc. go straight to the network
 
+  if (req.mode === 'navigate') {
+    event.respondWith((async function () {
+      var cache = await caches.open(CACHE_NAME);
+      try {
+        var res = await fetch(req);
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          cache.put('./index.html', copy.clone());
+          cache.put('./', copy);
+        }
+        return res;
+      } catch (err) {
+        var fallback = (await cache.match('./index.html')) || (await cache.match('./'));
+        if (fallback) return fallback;
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      }
+    })());
+    return;
+  }
+
   event.respondWith((async function () {
     var cache = await caches.open(CACHE_NAME);
     var cached = await cache.match(req, { ignoreSearch: true });
@@ -57,14 +78,6 @@ self.addEventListener('fetch', function (event) {
       return cached;
     }
 
-    try {
-      return await network;
-    } catch (err) {
-      if (req.mode === 'navigate') {
-        var fallback = await cache.match('./index.html');
-        if (fallback) return fallback;
-      }
-      return new Response('Offline', { status: 503, statusText: 'Offline' });
-    }
+    return network;
   })());
 });
